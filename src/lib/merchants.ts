@@ -1,6 +1,6 @@
 import * as Haptics from 'expo-haptics';
-import { Alert } from 'react-native';
 
+import { promptText } from './action-sheet';
 import { deviceStore } from './device-store';
 import { tidyMerchant } from './format';
 import { getLang, tr, type Lang } from './i18n';
@@ -71,7 +71,7 @@ export const useMerchantNames = names.use;
 /** Ask for a name; Reset goes back to the built-in one. */
 export function promptMerchantName(raw: string | null | undefined, current: string) {
   if (!merchantKey(raw)) return;
-  Alert.prompt(
+  promptText(
     tr('Name this merchant'),
     tr('Used for every payment with this bank text, on this iPhone.'),
     [
@@ -86,7 +86,6 @@ export function promptMerchantName(raw: string | null | undefined, current: stri
         },
       },
     ],
-    'plain-text',
     current,
   );
 }

@@ -9,13 +9,18 @@ import { tr } from './i18n';
  * "Sign in with Accounted": OAuth 2.1 authorization code + PKCE against the
  * server's own authorization server (the one its Claude connector uses).
  *
- * Accounted only redirects to https URIs a user has registered, so the
- * redirect_uri is a tiny https hop (infra/oauth-bounce) that forwards to this
- * app's return URL, which travels inside `state`. The access token is an
- * ordinary scoped API key that does not expire server-side.
+ * On Android the code comes straight back on the app's own URI scheme, its
+ * package name (RFC 8252 section 7.1; Accounted accepts it since
+ * erp-mafia/accounted#3980). On iOS the redirect_uri is a tiny https hop
+ * (infra/oauth-bounce) that forwards to this app's return URL, which travels
+ * inside `state`. The access token is an ordinary scoped API key that does not
+ * expire server-side.
  */
 /** The https return hop this build uses (app.json → extra.oauthReturnHop); see infra/oauth-bounce. */
 export const OAUTH_BOUNCE_URI = (Constants.expoConfig?.extra?.oauthReturnHop as string | undefined) ?? '';
+const ANDROID_PACKAGE = Constants.expoConfig?.android?.package;
+const REDIRECT_URI = process.env.EXPO_OS === 'android' && ANDROID_PACKAGE ? `${ANDROID_PACKAGE}:/oauth/callback` : OAUTH_BOUNCE_URI;
+
 export const APP_SCOPES = [
   'companies:read',
   'documents:read',
@@ -51,7 +56,7 @@ async function json<T>(res: Response, failed: string): Promise<T> {
 
 /** Returns an API key for this server, or null if the user cancelled. */
 export async function signInWithAccounted(serverUrl: string): Promise<string | null> {
-  if (!OAUTH_BOUNCE_URI) throw new OAuthError(tr('This build has no sign-in return address configured. Connect with an API key.'));
+  if (!REDIRECT_URI) throw new OAuthError(tr('This build has no sign-in return address configured. Connect with an API key.'));
   const meta = await fetch(`${serverUrl}/.well-known/oauth-authorization-server`)
     .then((r) => json<Metadata>(r, 'Discovery failed ({status}).'))
     .catch(() => {
@@ -63,14 +68,14 @@ export async function signInWithAccounted(serverUrl: string): Promise<string | n
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       client_name: 'Accounted Mobile',
-      redirect_uris: [OAUTH_BOUNCE_URI],
+      redirect_uris: [REDIRECT_URI],
       token_endpoint_auth_method: 'none',
       grant_types: ['authorization_code', 'refresh_token'],
     }),
   });
   if (reg.status === 400) {
     throw new OAuthError(
-      tr('This server has not enabled sign-in for the app yet. In Accounted on the web, register {uri} as an OAuth client, or connect with an API key.', { uri: OAUTH_BOUNCE_URI }),
+      tr('This server has not enabled sign-in for the app yet. In Accounted on the web, register {uri} as an OAuth client, or connect with an API key.', { uri: REDIRECT_URI }),
     );
   }
   const { client_id } = await json<{ client_id: string }>(reg, 'Client registration failed ({status}).');
@@ -80,14 +85,14 @@ export async function signInWithAccounted(serverUrl: string): Promise<string | n
     await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, verifier, { encoding: Crypto.CryptoEncoding.BASE64 }),
   );
   const nonce = b64url(bytesB64(Crypto.getRandomBytes(16)));
-  const returnUrl = Linking.createURL('oauth');
+  const returnUrl = REDIRECT_URI === OAUTH_BOUNCE_URI ? Linking.createURL('oauth') : REDIRECT_URI;
   const state = b64url(btoa(JSON.stringify({ n: nonce, r: returnUrl })));
 
   const auth = new URL(meta.authorization_endpoint);
   auth.search = new URLSearchParams({
     response_type: 'code',
     client_id,
-    redirect_uri: OAUTH_BOUNCE_URI,
+    redirect_uri: REDIRECT_URI,
     code_challenge: challenge,
     code_challenge_method: 'S256',
     state,
@@ -113,7 +118,7 @@ export async function signInWithAccounted(serverUrl: string): Promise<string | n
     body: new URLSearchParams({
       grant_type: 'authorization_code',
       code,
-      redirect_uri: OAUTH_BOUNCE_URI,
+      redirect_uri: REDIRECT_URI,
       client_id,
       code_verifier: verifier,
     }).toString(),

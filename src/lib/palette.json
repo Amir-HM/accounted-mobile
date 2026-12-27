@@ -1,0 +1,16 @@
+{
+  "frame": ["#f7f5f3", "#0d0d0d"],
+  "background": ["#ffffff", "#121212"],
+  "card": ["#ffffff", "#1c1c1c"],
+  "foreground": ["#171717", "#dedede"],
+  "mutedForeground": ["#666666", "#808080"],
+  "secondary": ["#e6e4e0", "#242424"],
+  "muted": ["#efeeec", "#292929"],
+  "border": ["#dbdad7", "#302f2c"],
+  "primary": ["#171717", "#dedede"],
+  "onPrimary": ["#ffffff", "#121212"],
+  "destructive": ["#a6574e", "#b3726b"],
+  "success": ["#4d806a", "#5f957f"],
+  "attn": ["#82622b", "#caaa72"],
+  "warm": ["#bc934e", "#c1a067"]
+}

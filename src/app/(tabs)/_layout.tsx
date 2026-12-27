@@ -37,23 +37,24 @@ export default function TabsLayout() {
       minimizeBehavior="onScrollDown"
       tintColor={hex.foreground}
       iconColor={{ default: hex.mutedForeground, selected: hex.foreground }}
-      badgeBackgroundColor={dark ? undefined : hex.foreground}
+      badgeBackgroundColor={dark && process.env.EXPO_OS === 'ios' ? undefined : hex.foreground}
+      {...(process.env.EXPO_OS === 'android' ? { backgroundColor: hex.background, indicatorColor: hex.secondary, rippleColor: hex.muted, badgeTextColor: hex.onPrimary } : {})}
       labelStyle={{
         default: { fontFamily: fonts.body, fontSize: 11, color: hex.mutedForeground },
         selected: { fontFamily: fonts.medium, fontSize: 11, color: hex.foreground },
       }}
     >
       <NativeTabs.Trigger name="(home)">
-        <NativeTabs.Trigger.Icon sf={{ default: 'house', selected: 'house.fill' }} />
+        <NativeTabs.Trigger.Icon sf={{ default: 'house', selected: 'house.fill' }} md="home" />
         <NativeTabs.Trigger.Label>{t('Overview')}</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="receipts">
-        <NativeTabs.Trigger.Icon sf={{ default: 'receipt', selected: 'receipt.fill' }} />
+        <NativeTabs.Trigger.Icon sf={{ default: 'receipt', selected: 'receipt.fill' }} md="receipt_long" />
         <NativeTabs.Trigger.Label>{t('Receipts')}</NativeTabs.Trigger.Label>
         {count > 0 ? <NativeTabs.Trigger.Badge>{count > 99 ? '99+' : String(count)}</NativeTabs.Trigger.Badge> : null}
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="settings">
-        <NativeTabs.Trigger.Icon sf={{ default: 'gearshape', selected: 'gearshape.fill' }} />
+        <NativeTabs.Trigger.Icon sf={{ default: 'gearshape', selected: 'gearshape.fill' }} md="settings" />
         <NativeTabs.Trigger.Label>{t('Settings')}</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
     </NativeTabs>

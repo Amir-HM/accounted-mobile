@@ -23,7 +23,14 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.deuslabs.accountedmobile"
+      "package": "com.deuslabs.accountedmobile",
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "data": [{ "scheme": "com.deuslabs.accountedmobile" }],
+          "category": ["BROWSABLE", "DEFAULT"]
+        }
+      ]
     },
     "web": {
       "output": "static",
@@ -71,9 +78,11 @@
         "expo-media-library",
         {
           "photosPermission": "Accounted shows your latest photos and screenshots so you can add a receipt in one tap.",
-          "savePhotosPermission": false
+          "savePhotosPermission": false,
+          "granularPermissions": ["photo"]
         }
-      ]
+      ],
+      "./plugins/with-theme-colors"
     ],
     "experiments": {
       "typedRoutes": true,

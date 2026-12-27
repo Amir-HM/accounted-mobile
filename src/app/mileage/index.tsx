@@ -2,10 +2,11 @@ import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { Car, Plus } from 'lucide-react-native';
 import { useState } from 'react';
-import { ActionSheetIOS, Alert, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Reveal, Skeleton } from '@/components/motion';
 import { Attn, Button, EmptyState, SectionLabel, TopBar } from '@/components/ui';
+import { showActionSheet } from '@/lib/action-sheet';
 import { ApiError } from '@/lib/api';
 import { clearConnection, useConnection } from '@/lib/connection';
 import { dateFormat, localDate } from '@/lib/format';
@@ -53,7 +54,7 @@ export default function Mileage() {
 
   function book(month: (typeof months)[number]) {
     if (!conn) return;
-    ActionSheetIOS.showActionSheetWithOptions(
+    showActionSheet(
       {
         title: tr('Book mileage allowance for {month}?', { month: month.label }),
         message: tr('{km} km in draft trips become one verifikat at the tax-free rate. It is posted when you approve it. Who is owed?', {

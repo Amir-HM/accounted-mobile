@@ -148,7 +148,7 @@ function moveToArchived(c: Capture) {
     if (!from.exists) return;
     const folder = new Directory(archivedDir, c.id);
     if (!folder.exists) folder.create({ intermediates: true });
-    from.move(new File(folder, from.name));
+    from.moveSync(new File(folder, from.name));
     const old = new Directory(dir, c.id);
     if (old.exists && old.list().length === 0) old.delete();
   } catch {
@@ -190,7 +190,7 @@ export async function enqueue(input: {
   folder.create();
   const safeName = input.fileName.replace(/[\\/:*?"<>|]+/g, '-');
   const target = new File(folder, safeName);
-  new File(input.uri).copy(target);
+  await new File(input.uri).copy(target);
   const size = target.size ?? 0;
   if (size > MAX_BYTES) {
     folder.delete();

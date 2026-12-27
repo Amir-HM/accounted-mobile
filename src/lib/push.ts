@@ -40,6 +40,10 @@ async function relay(path: '/register' | '/unregister', conn: Connection, t: str
 export async function enablePush(conn: Connection): Promise<void> {
   if (!PUSH_RELAY) throw new Error(tr('This build has no notification relay configured.'));
   if (!Device.isDevice) throw new Error(tr('Notifications need a real iPhone, not the simulator.'));
+  // Android 13 only asks once the app has a channel to ask about.
+  if (process.env.EXPO_OS === 'android') {
+    await Notifications.setNotificationChannelAsync('default', { name: tr('Notifications'), importance: Notifications.AndroidImportance.HIGH });
+  }
   const current = await Notifications.getPermissionsAsync();
   const granted = current.granted || (await Notifications.requestPermissionsAsync()).granted;
   if (!granted) throw new Error(tr('Notifications are off for this app. Turn them on in iPhone Settings.'));

@@ -3,10 +3,11 @@ import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
 import { FileWarning, Pencil } from 'lucide-react-native';
 import { useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Reveal, Skeleton } from '@/components/motion';
 import { Attn, Button, Row, SectionLabel, TopBar } from '@/components/ui';
+import { promptText } from '@/lib/action-sheet';
 import { nameAccount, setNickname, useLedgerNames, useNicknames } from '@/lib/accounts';
 import { listTransactionsSince, type TransactionRow } from '@/lib/api';
 import { useConnection } from '@/lib/connection';
@@ -74,7 +75,7 @@ export default function AccountScreen() {
 
   function rename() {
     if (!a) return;
-    Alert.prompt(
+    promptText(
       t('Name this account'),
       t('Shown on this iPhone only.'),
       [
@@ -82,7 +83,6 @@ export default function AccountScreen() {
         { text: t('Reset'), style: 'destructive', onPress: () => setNickname(a.cash_account_id, null) },
         { text: t('Save'), isPreferred: true, onPress: (v?: string) => setNickname(a.cash_account_id, v ?? null) },
       ],
-      'plain-text',
       a.title,
     );
   }

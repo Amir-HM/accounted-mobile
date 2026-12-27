@@ -11,7 +11,9 @@ import { colors, fonts, motion, space, type } from '@/lib/theme';
 
 const RELOCK_AFTER_MS = 60_000;
 // Screens iOS presents natively above everything, including this cover: a
-// receipt, the recent-photos grid. They are closed when the app is left.
+// receipt, the recent-photos grid. They are closed when the app is left. On
+// Android the cover lies over them, and closing them would be wrong: a
+// permission question or a file picker counts as leaving the app there.
 const MODAL = /^\/(viewer\/|add|assign\/|prime)/;
 
 /**
@@ -59,7 +61,7 @@ export function LockGate({ enabled }: { enabled: boolean }) {
       } else {
         setAway(true);
         if (s === 'background' && leftAt.current == null) leftAt.current = Date.now();
-        if (s === 'background' && (getPref('privacyCover') || getPref('faceIdLock')) && MODAL.test(path.current) && router.canGoBack()) {
+        if (process.env.EXPO_OS === 'ios' && s === 'background' && (getPref('privacyCover') || getPref('faceIdLock')) && MODAL.test(path.current) && router.canGoBack()) {
           router.back();
         }
       }
