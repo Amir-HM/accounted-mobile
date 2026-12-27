@@ -1,5 +1,7 @@
 import { Easing } from 'react-native-reanimated';
-import { DynamicColorIOS, useColorScheme, type ColorValue } from 'react-native';
+import { DynamicColorIOS, PlatformColor, useColorScheme, type ColorValue } from 'react-native';
+
+import tokens from './palette.json';
 
 /**
  * Accounted's design tokens (app/globals.css and .claude/rules/design.md in
@@ -8,29 +10,17 @@ import { DynamicColorIOS, useColorScheme, type ColorValue } from 'react-native';
  * Status colors are data-only: numbers, exception chips and the one ochre
  * attention sentence, never chrome.
  */
-const palette = {
-  frame: ['#f7f5f3', '#0d0d0d'],
-  background: ['#ffffff', '#121212'],
-  card: ['#ffffff', '#1c1c1c'],
-  foreground: ['#171717', '#dedede'],
-  mutedForeground: ['#666666', '#808080'],
-  secondary: ['#e6e4e0', '#242424'], // warm beige chip / pressed tint
-  muted: ['#efeeec', '#292929'],
-  border: ['#dbdad7', '#302f2c'],
-  primary: ['#171717', '#dedede'],
-  onPrimary: ['#ffffff', '#121212'],
-  destructive: ['#a6574e', '#b3726b'],
-  success: ['#4d806a', '#5f957f'],
-  attn: ['#82622b', '#caaa72'],
-  warm: ['#bc934e', '#c1a067'],
-} as const;
+const palette = tokens as Record<keyof typeof tokens, string[]>;
 type Token = keyof typeof palette;
 
-/** Theme-aware colors for styles; iOS resolves light/dark natively. */
+/** The Android color resource plugins/with-theme-colors.js generates for a token. */
+const resource = (token: string) => `@color/accounted_${token.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`)}`;
+
+/** Theme-aware colors for styles; iOS and Android resolve light/dark natively. */
 export const colors = Object.fromEntries(
   Object.entries(palette).map(([k, [light, dark]]) => [
     k,
-    process.env.EXPO_OS === 'ios' ? DynamicColorIOS({ light, dark }) : light,
+    process.env.EXPO_OS === 'ios' ? DynamicColorIOS({ light, dark }) : process.env.EXPO_OS === 'android' ? PlatformColor(resource(k)) : light,
   ]),
 ) as Record<Token, ColorValue>;
 

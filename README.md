@@ -1,6 +1,6 @@
 # Accounted Mobile
 
-An iPhone companion for [Accounted](https://github.com/erp-mafia/accounted), the open-source Swedish bookkeeping system. Snap a receipt, get it read and checked against the bank payment, book it, approve what your agents prepared.
+An iPhone and Android companion for [Accounted](https://github.com/erp-mafia/accounted), the open-source Swedish bookkeeping system. Snap a receipt, get it read and checked against the bank payment, book it, approve what your agents prepared.
 
 Built for and used by Deus Labs Stockholm AB. Not affiliated with the Accounted project. MIT licensed.
 
@@ -9,7 +9,7 @@ Built for and used by Deus Labs Stockholm AB. Not affiliated with the Accounted 
 - **Receipts:**
   - Payments missing a receipt.
   - Swipe a row to scan it or to mark "no receipt needed": a booked payment gets Accounted's own "Inget underlag krävs" mark, with a reason.
-  - Capture with the iOS document scanner (multi-page receipts become one PDF), the latest photos and screenshots, or Files.
+  - Capture with the phone's document scanner (multi-page receipts become one PDF), the latest photos and screenshots, or Files.
 - **Reading and checks:**
   - Each receipt is archived and read by the server (supplier, date, totals, VAT).
   - The reading is then *verified*: amounts add up, the VAT is a Swedish rate, the org number passes its checksum, and the amount and date agree with the bank payment.
@@ -21,7 +21,7 @@ Built for and used by Deus Labs Stockholm AB. Not affiliated with the Accounted 
 - **Approvals:** operations staged by Claude, other agents or the receipt hunt. Approve or reject them; high-risk ones ask for explicit confirmation.
 - **Overview:** a to-do list, cash with a runway caption, the year's result, VAT, revenue and expenses, result per month, and bank accounts with their transactions.
 - **Notifications:** "Snap the receipt" right after a card payment, and a nudge when something waits for approval.
-- **Security:** sign in with Accounted (OAuth with PKCE) or an API key kept in the Keychain. Optional Face ID lock, and amounts hidden in the app switcher.
+- **Security:** sign in with Accounted (OAuth with PKCE) or an API key kept in the Keychain (Android: encrypted with the Keystore). Optional Face ID or fingerprint lock, and amounts hidden in the app switcher (on Android this also blocks screenshots).
 
 ## Receipts are never lost
 
@@ -50,10 +50,10 @@ bookkeeping:write pending_operations:read pending_operations:approve
 
 1. **Build config (`app.json` → `expo.extra`):**
    - `defaultServer`: prefills the server field (optional).
-   - `oauthReturnHop`: the https URL of your [OAuth return hop](infra/oauth-bounce). Accounted only redirects to registered https URIs, so this tiny Worker forwards the code to the app. Register the URL in Accounted under Settings as an OAuth client. Leave it empty to use API keys only.
+   - `oauthReturnHop`: the https URL of your [OAuth return hop](infra/oauth-bounce). Accounted only redirects to registered https URIs, so this tiny Worker forwards the code to the app. Register the URL in Accounted under Settings as an OAuth client. Leave it empty to use API keys only. Android does not use it: sign-in returns straight to the app on `com.deuslabs.accountedmobile:/oauth/callback`, which needs a server with [erp-mafia/accounted#3980](https://github.com/erp-mafia/accounted/pull/3980).
    - `pushRelay`: the URL of your [push relay](infra/push-relay), which needs a `transactions:read` + `pending_operations:read` key. Leave it empty for no notifications.
-   - `eas.projectId`: your Expo project id (needed for push tokens).
-2. **Native modules:** `npm install`, then `npx expo run:ios` for a development build. The scanner, quick action and share features are native; Expo Go runs everything else, with the camera in place of the scanner.
+   - `eas.projectId`: your Expo project id (needed for push tokens). Push on Android also needs a Firebase project and its `google-services.json`.
+2. **Native modules:** `npm install`, then `npx expo run:ios` or `npx expo run:android` for a development build. The scanner, quick action and share features are native; Expo Go runs everything else, with the camera in place of the scanner.
 
 Both Workers are a few dozen lines of code each and run on the free Cloudflare Workers plan.
 
@@ -68,6 +68,7 @@ Two small changes in Accounted would make the Workers unnecessary for everyone:
 ```bash
 npm install
 npx expo run:ios     # development build
+npx expo run:android # the same for Android
 npx tsc --noEmit
 ```
 

@@ -2,9 +2,10 @@ import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { EyeOff, ScanLine } from 'lucide-react-native';
 import { useRef } from 'react';
-import { ActionSheetIOS, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import ReanimatedSwipeable, { type SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
 
+import { showActionSheet } from '@/lib/action-sheet';
 import type { Transaction } from '@/lib/api';
 import { captureAndQueue, type CaptureMethod } from '@/lib/capture';
 import { formatMoney } from '@/lib/format';
@@ -43,7 +44,7 @@ export function hideWithUndo(tx: Pick<Transaction, 'id' | 'merchant_name' | 'des
     return;
   }
   const je = tx.journal_entry_id;
-  ActionSheetIOS.showActionSheetWithOptions(
+  showActionSheet(
     {
       title: tr('Why is there no receipt?'),
       message: tr('Recorded on the verifikat in Accounted.'),
@@ -97,7 +98,7 @@ export function SwipeTxRow({ tx, last }: { tx: Transaction; last: boolean }) {
 
   function menu() {
     Haptics.selectionAsync();
-    ActionSheetIOS.showActionSheetWithOptions(
+    showActionSheet(
       {
         title: `${name} · ${formatMoney(tx.amount, tx.currency)}`,
         options: [t('Scan receipt'), t('Choose photo'), t('Choose file'), t('No receipt needed'), t('Rename merchant'), t('Cancel')],

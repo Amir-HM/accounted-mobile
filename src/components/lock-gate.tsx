@@ -1,5 +1,6 @@
 import * as LocalAuthentication from 'expo-local-authentication';
 import { router, usePathname } from 'expo-router';
+import * as ScreenCapture from 'expo-screen-capture';
 import { useEffect, useRef, useState } from 'react';
 import { AppState, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeOut } from 'react-native-reanimated';
@@ -11,7 +12,9 @@ import { colors, fonts, motion, space, type } from '@/lib/theme';
 
 const RELOCK_AFTER_MS = 60_000;
 // Screens iOS presents natively above everything, including this cover: a
-// receipt, the recent-photos grid. They are closed when the app is left.
+// receipt, the recent-photos grid. They are closed when the app is left. On
+// Android the cover lies over them, and closing them would be wrong: a
+// permission question or a file picker counts as leaving the app there.
 const MODAL = /^\/(viewer\/|add|assign\/|prime)/;
 
 /**
@@ -20,6 +23,8 @@ const MODAL = /^\/(viewer\/|add|assign\/|prime)/;
  *   covered, so the snapshot iOS keeps shows no amounts;
  * - the Face ID lock: after a minute away the app asks for Face ID (or the
  *   passcode) before showing anything.
+ * Android takes its snapshot before the cover can be drawn, so there the
+ * window itself is marked secure, which rules out screenshots too.
  */
 export function LockGate({ enabled }: { enabled: boolean }) {
   const t = useT();
@@ -59,7 +64,7 @@ export function LockGate({ enabled }: { enabled: boolean }) {
       } else {
         setAway(true);
         if (s === 'background' && leftAt.current == null) leftAt.current = Date.now();
-        if (s === 'background' && (getPref('privacyCover') || getPref('faceIdLock')) && MODAL.test(path.current) && router.canGoBack()) {
+        if (process.env.EXPO_OS === 'ios' && s === 'background' && (getPref('privacyCover') || getPref('faceIdLock')) && MODAL.test(path.current) && router.canGoBack()) {
           router.back();
         }
       }
@@ -67,6 +72,17 @@ export function LockGate({ enabled }: { enabled: boolean }) {
     return () => sub.remove();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [enabled]);
+
+  const secure = process.env.EXPO_OS === 'android' && enabled && (cover || lock);
+  useEffect(() => {
+    if (!secure) return;
+    // A key of its own each time: a known key is skipped, and Android may have made a new window since.
+    const key = `lock-gate-${Date.now()}`;
+    ScreenCapture.preventScreenCaptureAsync(key).catch((e) => console.warn('Could not secure the window', e));
+    return () => {
+      ScreenCapture.allowScreenCaptureAsync(key).catch(() => {});
+    };
+  }, [secure]);
 
   if (!enabled) return null;
   const showCover = (away && (cover || lock)) || (locked && lock);

@@ -3,10 +3,11 @@ import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
 import { CircleAlert, CircleCheck } from 'lucide-react-native';
 import { useState } from 'react';
-import { ActionSheetIOS, Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Reveal, Skeleton } from '@/components/motion';
 import { Attn, Button, Row, SectionLabel, TopBar } from '@/components/ui';
+import { showActionSheet } from '@/lib/action-sheet';
 import { categorize, getTransaction, previewCategorize, type CategorizeArgs } from '@/lib/api';
 import { useConnection } from '@/lib/connection';
 import { formatMoney } from '@/lib/format';
@@ -115,14 +116,14 @@ export default function BookPayment() {
 
   function pickCategory() {
     const list = CATEGORIES.filter((c) => c.out === out);
-    ActionSheetIOS.showActionSheetWithOptions({ title: tl('Category'), options: [...list.map((c) => tl(c.label)), tl('Cancel')], cancelButtonIndex: list.length }, (i) => {
+    showActionSheet({ title: tl('Category'), options: [...list.map((c) => tl(c.label)), tl('Cancel')], cancelButtonIndex: list.length }, (i) => {
       if (i >= list.length) return;
       update({ picked: null, category: list[i].key, account: null }); // the category decides the account
     });
   }
 
   function pickVat() {
-    ActionSheetIOS.showActionSheetWithOptions({ title: tl('VAT'), options: [...VATS.map((v) => tl(v.label)), tl('Cancel')], cancelButtonIndex: VATS.length }, (i) => {
+    showActionSheet({ title: tl('VAT'), options: [...VATS.map((v) => tl(v.label)), tl('Cancel')], cancelButtonIndex: VATS.length }, (i) => {
       if (i < VATS.length) update({ vat: VATS[i].key });
     });
   }

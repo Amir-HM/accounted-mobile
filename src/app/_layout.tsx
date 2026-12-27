@@ -9,10 +9,12 @@ import * as Notifications from 'expo-notifications';
 
 import { armScan } from '@/lib/intents';
 import * as SplashScreen from 'expo-splash-screen';
+import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef } from 'react';
 import { AppState, useColorScheme } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import { ActionSheetHost } from '@/components/action-sheet-host';
 import { LockGate } from '@/components/lock-gate';
 import { ToastHost } from '@/components/toast-host';
 import { useConnection } from '@/lib/connection';
@@ -125,7 +127,7 @@ function useQuickActions(enabled: boolean, lang: Lang) {
     let gone = false; // the effect re-runs on a language change; a late import must not add a second listener
     import('expo-quick-actions').then((QA) => {
       if (gone) return;
-      QA.setItems([{ id: 'scan', title: translate(lang, 'Scan receipt'), icon: 'symbol:doc.viewfinder' }]);
+      QA.setItems([{ id: 'scan', title: translate(lang, 'Scan receipt'), ...(process.env.EXPO_OS === 'ios' ? { icon: 'symbol:doc.viewfinder' } : {}) }]);
       // The launch action runs once; a language change only renames the item.
       if (!launched.current && QA.initial?.id === 'scan') setTimeout(() => captureUnlinked('scan'), 400);
       launched.current = true;
@@ -165,7 +167,8 @@ export default function RootLayout() {
 
   const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
   return (
-    <GestureHandlerRootView style={{ flex: 1 }}>
+    // Android looks a color resource up when a view is created, so a light/dark switch draws the views anew.
+    <GestureHandlerRootView key={process.env.EXPO_OS === 'android' ? scheme : undefined} style={{ flex: 1 }}>
     <ThemeProvider value={{ ...base, colors: { ...base.colors, background: scheme === 'dark' ? '#121212' : '#ffffff' } }}>
       <QueryClientProvider client={queryClient}>
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
@@ -210,7 +213,9 @@ export default function RootLayout() {
             <Stack.Screen name="setup" options={{ animation: 'fade', contentStyle: { backgroundColor: colors.frame } }} />
           </Stack.Protected>
         </Stack>
+        <StatusBar style="auto" />
         <ToastHost />
+        <ActionSheetHost />
         <LockGate enabled={!!connection} />
       </QueryClientProvider>
     </ThemeProvider>

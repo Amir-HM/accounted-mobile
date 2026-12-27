@@ -138,7 +138,12 @@ export default function NewTripScreen() {
         <Field label={roundTrip ? t('Distance (km, one way)') : t('Distance (km)')}>{input(km, setKm, '0', { keyboardType: 'decimal-pad' })}</Field>
         <View style={st.switchRow}>
           <Text style={[type.body, { flex: 1 }]}>{t('Round trip')}</Text>
-          <Switch value={roundTrip} onValueChange={setRoundTrip} trackColor={{ true: hex.foreground }} />
+          <Switch
+            value={roundTrip}
+            onValueChange={setRoundTrip}
+            trackColor={{ true: hex.foreground, ...(process.env.EXPO_OS === 'android' ? { false: hex.secondary } : {}) }}
+            thumbColor={process.env.EXPO_OS === 'android' ? (roundTrip ? hex.background : hex.mutedForeground) : undefined}
+          />
         </View>
         <Field label={t('Purpose')}>{input(purpose, setPurpose, t('E.g. client visit, material purchase'))}</Field>
         <Field label={t('Visited (client/site)')}>{input(visited, setVisited, '')}</Field>

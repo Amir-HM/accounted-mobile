@@ -51,17 +51,21 @@ export default function AddReceipt() {
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async (f: typeof filter) => {
+    // Android does not mark screenshots; it keeps them in an album of their own.
+    const album = f === 'screenshots' && process.env.EXPO_OS === 'android' ? await MediaLibrary.getAlbumAsync('Screenshots') : undefined;
+    if (album === null) return setAssets([]);
     const r = await MediaLibrary.getAssetsAsync({
       first: 60,
+      album,
       mediaType: MediaLibrary.MediaType.photo,
       sortBy: [[MediaLibrary.SortBy.creationTime, false]],
     });
-    const list = f === 'screenshots' ? r.assets.filter((a) => a.mediaSubtypes?.includes('screenshot')) : r.assets;
+    const list = f === 'screenshots' && !album ? r.assets.filter((a) => a.mediaSubtypes?.includes('screenshot')) : r.assets;
     setAssets(list.slice(0, 30));
   }, []);
 
   useEffect(() => {
-    MediaLibrary.getPermissionsAsync().then((s) => {
+    MediaLibrary.getPermissionsAsync(false, ['photo']).then((s) => {
       setPerm(s);
       if (s.granted) void load(filter);
     });
@@ -69,7 +73,7 @@ export default function AddReceipt() {
   }, []);
 
   async function allow() {
-    const s = await MediaLibrary.requestPermissionsAsync();
+    const s = await MediaLibrary.requestPermissionsAsync(false, ['photo']);
     setPerm(s);
     if (s.granted) void load(filter);
     else if (!s.canAskAgain) Linking.openSettings();
@@ -103,8 +107,8 @@ export default function AddReceipt() {
       for (const id of picked) {
         const a = assets.find((x) => x.id === id);
         if (!a) continue;
-        const info = await MediaLibrary.getAssetInfoAsync(a);
-        let uri = info.localUri ?? a.uri;
+        // iOS: the original's own file. Android's uri is that already, and asking there needs the photo's location.
+        let uri = process.env.EXPO_OS === 'ios' ? ((await MediaLibrary.getAssetInfoAsync(a)).localUri ?? a.uri) : a.uri;
         let name = a.filename || `photo-${a.creationTime}.jpg`;
         // HEIC and friends become a JPEG the archive and the reader both take.
         if (!/\.(jpe?g|png)$/i.test(name)) {

@@ -22,7 +22,8 @@ export function CaptureThumb({ capture, size = 36 }: { capture: Capture; size?: 
     backgroundColor: colors.muted,
   };
   if (capture.mimeType.startsWith('image/')) {
-    return <Image source={captureFile(capture).uri} recyclingKey={capture.id} style={box} contentFit="cover" transition={120} />;
+    // expo-image on Android takes plain colors only.
+    return <Image source={captureFile(capture).uri} recyclingKey={capture.id} style={[box, { borderColor: hex.border, backgroundColor: hex.muted }]} contentFit="cover" transition={120} />;
   }
   return (
     <View style={[box, { alignItems: 'center', justifyContent: 'center' }]}>

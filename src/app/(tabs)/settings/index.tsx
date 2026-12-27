@@ -2,9 +2,10 @@ import Constants from 'expo-constants';
 import * as LocalAuthentication from 'expo-local-authentication';
 import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
-import { ActionSheetIOS, ActivityIndicator, Alert, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { Row, SectionLabel, TopBar } from '@/components/ui';
+import { showActionSheet } from '@/lib/action-sheet';
 import { clearConnection, useConnection } from '@/lib/connection';
 import { setLang, useT, type Lang } from '@/lib/i18n';
 import { setPref, usePref, type PrefKey } from '@/lib/prefs';
@@ -46,14 +47,18 @@ export default function Settings() {
 
   async function toggleFaceId(on: boolean) {
     if (!on) return setPref('faceIdLock', false);
-    const enrolled = (await LocalAuthentication.hasHardwareAsync()) && (await LocalAuthentication.isEnrolledAsync());
-    if (!enrolled) return Alert.alert('Face ID', t('Set up Face ID or a passcode on this iPhone first.'));
+    // "Enrolled" means biometrics only; an Android phone may well have just a PIN.
+    const enrolled =
+      process.env.EXPO_OS === 'ios'
+        ? (await LocalAuthentication.hasHardwareAsync()) && (await LocalAuthentication.isEnrolledAsync())
+        : (await LocalAuthentication.getEnrolledLevelAsync()) !== LocalAuthentication.SecurityLevel.NONE;
+    if (!enrolled) return Alert.alert(process.env.EXPO_OS === 'ios' ? 'Face ID' : t('Face ID lock'), t('Set up Face ID or a passcode on this iPhone first.'));
     const r = await LocalAuthentication.authenticateAsync({ promptMessage: t('Turn on the lock') });
     if (r.success) setPref('faceIdLock', true);
   }
 
   function chooseLanguage() {
-    ActionSheetIOS.showActionSheetWithOptions(
+    showActionSheet(
       { title: t('Language'), options: [...LANGUAGES.map((l) => l.name), t('Cancel')], cancelButtonIndex: LANGUAGES.length },
       (i) => {
         if (i >= LANGUAGES.length || LANGUAGES[i].key === t.lang) return;
@@ -125,7 +130,7 @@ export default function Settings() {
           value={lookbackLabel(days, t.lang)}
           valueTone="muted"
           onPress={() =>
-            ActionSheetIOS.showActionSheetWithOptions(
+            showActionSheet(
               { options: [...LOOKBACK_OPTIONS.map((d) => lookbackLabel(d, t.lang)), t('Cancel')], cancelButtonIndex: LOOKBACK_OPTIONS.length },
               (i) => i < LOOKBACK_OPTIONS.length && setLookbackDays(LOOKBACK_OPTIONS[i]),
             )
@@ -224,7 +229,13 @@ function SwitchRow({
         {meta ? <Text style={type.meta}>{meta}</Text> : null}
       </View>
       {busy ? <ActivityIndicator /> : null}
-      <Switch value={value} onValueChange={onChange} disabled={busy} trackColor={{ true: hex.foreground }} />
+      <Switch
+        value={value}
+        onValueChange={onChange}
+        disabled={busy}
+        trackColor={{ true: hex.foreground, ...(process.env.EXPO_OS === 'android' ? { false: hex.secondary } : {}) }}
+        thumbColor={process.env.EXPO_OS === 'android' ? (value ? hex.background : hex.mutedForeground) : undefined}
+      />
     </View>
   );
 }

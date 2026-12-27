@@ -51,7 +51,7 @@ export default function CaptureScreen() {
         <Reveal index={0} style={{ paddingTop: space(6) }}>
           <Pressable accessibilityRole="imagebutton" accessibilityLabel={t('Open the receipt')} onPress={() => router.push({ pathname: '/viewer/[id]', params: { id: c.id } })}>
             {c.mimeType.startsWith('image/') ? (
-              <Image source={captureFile(c).uri} style={st.preview} contentFit="contain" transition={150} />
+              <Image source={captureFile(c).uri} style={[st.preview, { borderColor: hex.border, backgroundColor: hex.muted }]} contentFit="contain" transition={150} />
             ) : (
               <View style={[st.preview, { alignItems: 'center', justifyContent: 'center', gap: space(2) }]}>
                 <FileText size={32} strokeWidth={1.25} color={hex.mutedForeground} />

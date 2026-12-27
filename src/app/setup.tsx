@@ -1,10 +1,11 @@
 import Constants from 'expo-constants';
 import * as Haptics from 'expo-haptics';
 import { useRef, useState } from 'react';
-import { ActionSheetIOS, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Keyboard, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/ui';
+import { showActionSheet } from '@/lib/action-sheet';
 import { ApiError, listCompanies, type Company } from '@/lib/api';
 import { normalizeServerUrl, saveConnection } from '@/lib/connection';
 import { tr, useT } from '@/lib/i18n';
@@ -18,7 +19,7 @@ const DEFAULT_SERVER = (Constants.expoConfig?.extra?.defaultServer as string | u
 function chooseCompany(companies: Company[]): Promise<Company | null> {
   if (companies.length === 1) return Promise.resolve(companies[0]);
   return new Promise((resolve) =>
-    ActionSheetIOS.showActionSheetWithOptions(
+    showActionSheet(
       { title: tr('Which company?'), options: [...companies.map((c) => c.name), tr('Cancel')], cancelButtonIndex: companies.length },
       (i) => resolve(i < companies.length ? companies[i] : null),
     ),
@@ -37,6 +38,7 @@ export default function Setup() {
   const [error, setError] = useState<string | null>(null);
 
   function serverUrlOrError(): string | null {
+    Keyboard.dismiss(); // Android brings it back over the next screen otherwise
     try {
       return normalizeServerUrl(server.current);
     } catch {

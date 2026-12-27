@@ -623,4 +623,8 @@ export const SV: Record<string, string> = {
   'What was the trip for?': 'Vad var resan för?',
   'Where from and where to?': 'Varifrån och vart?',
   '{km} km in draft trips become one verifikat at the tax-free rate. It is posted when you approve it. Who is owed?': '{km} km i utkast blir ett verifikat med skattefri schablon. Det bokförs när du godkänner det. Vem ska ha pengarna?',
+
+  // Android
+  'Could not open the receipt': 'Det gick inte att öppna kvittot',
+  'Install an app that shows PDF files.': 'Installera en app som visar PDF-filer.',
 };

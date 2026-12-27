@@ -1,4 +1,5 @@
 import { deviceStore } from './device-store';
+import { androidWording } from './i18n-android';
 import { SV } from './i18n-sv';
 
 /**
@@ -39,14 +40,16 @@ function fill(s: string, vars?: Vars) {
   return s.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k]) : m));
 }
 
+const device = (l: Lang, en: string, text: string) => (process.env.EXPO_OS === 'android' ? androidWording(l, en, text) : text);
+
 export function translate(l: Lang, en: string, vars?: Vars): string {
-  if (l === 'en') return fill(en, vars);
+  if (l === 'en') return fill(device(l, en, en), vars);
   const sv = SV[en];
   if (sv === undefined && __DEV__ && !warned.has(en)) {
     warned.add(en);
     console.warn(`[i18n] No Swedish for: ${JSON.stringify(en)}`);
   }
-  return fill(sv ?? en, vars);
+  return fill(device(l, en, sv ?? en), vars);
 }
 
 function bind(l: Lang): T {
