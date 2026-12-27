@@ -47,7 +47,11 @@ export default function Settings() {
 
   async function toggleFaceId(on: boolean) {
     if (!on) return setPref('faceIdLock', false);
-    const enrolled = (await LocalAuthentication.hasHardwareAsync()) && (await LocalAuthentication.isEnrolledAsync());
+    // "Enrolled" means biometrics only; an Android phone may well have just a PIN.
+    const enrolled =
+      process.env.EXPO_OS === 'ios'
+        ? (await LocalAuthentication.hasHardwareAsync()) && (await LocalAuthentication.isEnrolledAsync())
+        : (await LocalAuthentication.getEnrolledLevelAsync()) !== LocalAuthentication.SecurityLevel.NONE;
     if (!enrolled) return Alert.alert(process.env.EXPO_OS === 'ios' ? 'Face ID' : t('Face ID lock'), t('Set up Face ID or a passcode on this iPhone first.'));
     const r = await LocalAuthentication.authenticateAsync({ promptMessage: t('Turn on the lock') });
     if (r.success) setPref('faceIdLock', true);
