@@ -1,5 +1,6 @@
 import * as LocalAuthentication from 'expo-local-authentication';
 import { router, usePathname } from 'expo-router';
+import * as ScreenCapture from 'expo-screen-capture';
 import { useEffect, useRef, useState } from 'react';
 import { AppState, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeOut } from 'react-native-reanimated';
@@ -22,6 +23,8 @@ const MODAL = /^\/(viewer\/|add|assign\/|prime)/;
  *   covered, so the snapshot iOS keeps shows no amounts;
  * - the Face ID lock: after a minute away the app asks for Face ID (or the
  *   passcode) before showing anything.
+ * Android takes its snapshot before the cover can be drawn, so there the
+ * window itself is marked secure, which rules out screenshots too.
  */
 export function LockGate({ enabled }: { enabled: boolean }) {
   const t = useT();
@@ -69,6 +72,17 @@ export function LockGate({ enabled }: { enabled: boolean }) {
     return () => sub.remove();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [enabled]);
+
+  const secure = process.env.EXPO_OS === 'android' && enabled && (cover || lock);
+  useEffect(() => {
+    if (!secure) return;
+    // A key of its own each time: a known key is skipped, and Android may have made a new window since.
+    const key = `lock-gate-${Date.now()}`;
+    ScreenCapture.preventScreenCaptureAsync(key).catch((e) => console.warn('Could not secure the window', e));
+    return () => {
+      ScreenCapture.allowScreenCaptureAsync(key).catch(() => {});
+    };
+  }, [secure]);
 
   if (!enabled) return null;
   const showCover = (away && (cover || lock)) || (locked && lock);

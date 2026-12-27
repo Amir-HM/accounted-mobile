@@ -7,6 +7,10 @@ import type { Lang } from './i18n';
  */
 const WORDING: Record<string, Record<Lang, string>> = {
   'Face ID lock': { en: 'App lock', sv: 'Applås' },
+  'Cover amounts when you switch apps': {
+    en: 'Cover amounts when you switch apps. Also blocks screenshots.',
+    sv: 'Dölj belopp när du byter app. Stoppar också skärmbilder.',
+  },
   'Set up Face ID or a passcode on this iPhone first.': {
     en: 'Set up a screen lock on this phone first.',
     sv: 'Ställ in ett skärmlås på den här telefonen först.',
